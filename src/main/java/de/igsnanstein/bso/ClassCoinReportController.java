@@ -129,9 +129,9 @@ public class ClassCoinReportController {
 
     private PDType0Font font(PDDocument pdf)throws java.io.IOException{
         List<String> paths=List.of(
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
             "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf",
-            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
-            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf");
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf");
         for(String candidate:paths)if(Files.isRegularFile(Path.of(candidate)))
             return PDType0Font.load(pdf,Path.of(candidate).toFile());
         throw new java.io.IOException("Unicode-Schriftart für PDF-Klassenübersicht nicht vorhanden");
