@@ -65,9 +65,11 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <label>Münzwert<input id="eventEditCoins" type="number" min="0.5" step="0.5" required></label>
 <button type="button" id="eventEditSave">Änderung speichern</button>
 <button type="button" id="eventEditDelete">Nicht verbuchte Veranstaltung löschen</button>
+<button type="button" id="eventEditArchive">Veranstaltung aus Münzvergabe ausblenden</button>
+<button type="button" id="eventEditRestore">Veranstaltung wieder freigeben</button>
 </form>
 <p id="eventEditNotice" role="status"></p>
-<small>Bereits gebuchte Münzen bleiben historisch bestehen. Änderungen an solchen Veranstaltungen markieren betroffene Zertifikate zur erneuten Prüfung. Löschen ist nur ohne Münzbuchung möglich.</small>
+<small>Bereits gebuchte Münzen bleiben historisch bestehen. Löschen ist nur ohne Buchungen möglich. Andernfalls lässt sich eine Veranstaltung für neue Münzvergaben ausblenden; vorhandene Buchungen bleiben erhalten.</small>
 </details></section>
 <section><h2>Einzelne Münzvergabe (optional)</h2>
 <form id="grantForm"><label>Schüler<select name="studentPk" id="studentSelect" required></select></label>
@@ -238,8 +240,8 @@ async function refresh(){
  const oldEdit=$('eventEditSelect').value;
  $('eventEditSelect').replaceChildren();
  for(const e of events){
-  opt($('eventSelect'),e.id,e.title+' ('+e.coins+' Münzen)');
-  opt($('eventEditSelect'),e.id,e.title+' · '+e.endDate);
+  if(e.status==='AKTIV')opt($('eventSelect'),e.id,e.title+' ('+e.coins+' Münzen)');
+  opt($('eventEditSelect'),e.id,e.title+' · '+e.endDate+(e.status!=='AKTIV'?' · '+e.status:''));
  }
  if(events.some(e=>String(e.id)===oldEdit))$('eventEditSelect').value=oldEdit;
  fillEventEdit();
@@ -252,6 +254,24 @@ function fillEventEdit(){
  $('eventEditCoins').value=e.coins;
 }
 $('eventEditSelect').onchange=fillEventEdit;
+async function changeEventVisibility(status){
+ const id=$('eventEditSelect').value;if(!id)return;
+ const message=status==='ABGESCHLOSSEN'
+   ?'Veranstaltung für neue Münzvergaben ausblenden? Bereits verbuchte Münzen bleiben erhalten.'
+   :'Veranstaltung wieder für neue Münzvergaben freigeben?';
+ if(!confirm(message))return;
+ try{
+  await api('events/'+encodeURIComponent(id)+'/status?value='+encodeURIComponent(status),{method:'PATCH'});
+  await refresh();
+  $('eventEditSelect').value=id;fillEventEdit();
+  $('eventEditNotice').textContent=status==='ABGESCHLOSSEN'
+   ?'Veranstaltung ausgeblendet. Historische Buchungen bleiben erhalten.'
+   :'Veranstaltung für Münzvergaben wieder freigegeben.';
+ }catch(e){$('eventEditNotice').textContent=e.message}
+}
+$('eventEditArchive').onclick=()=>changeEventVisibility('ABGESCHLOSSEN');
+$('eventEditRestore').onclick=()=>changeEventVisibility('AKTIV');
+
 $('eventEditSave').onclick=async()=>{
  const id=$('eventEditSelect').value;if(!id)return;
  const title=$('eventEditTitle').value.trim(),endDate=$('eventEditDate').value,coins=Number($('eventEditCoins').value);
