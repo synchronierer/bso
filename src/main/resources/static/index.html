@@ -35,9 +35,21 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <label>Klasse<input name="className" placeholder="9a" required></label>
 <label>Jahrgang<input name="grade" type="number" min="7" max="13" value="9" required></label>
 <label>Bildungsgang<select name="track"><option value="ohne">ohne (keine Prognose)</option><option>KA</option><option>BR</option><option>V10</option><option>S1</option><option>Ü11</option><option>MSS</option></select></label>
-<button>Schüler anlegen</button></form></section>
+<button>Schüler anlegen</button></form>
+<p><small>Klassenbezeichnungen wie 09B und 9b werden bei neuen Einträgen einheitlich als 9b gespeichert.</small></p>
+<details><summary>Vorhandene Schülerdaten korrigieren (Name und Klasse)</summary>
+<form id="studentEditForm" onsubmit="return false">
+<label>Person<select id="studentEditSelect"></select></label>
+<label>Vorname<input id="studentEditFirst" maxlength="150" required></label>
+<label>Nachname<input id="studentEditLast" maxlength="150" required></label>
+<label>Klasse<input id="studentEditClass" maxlength="50" required></label>
+<button type="button" id="studentEditSave">Änderung speichern</button>
+</form>
+<p id="studentEditNotice" role="status"></p>
+<small>Die Schüler-ID bleibt unverändert. Münzen und Praktika bleiben zugeordnet; alte Zertifikate werden zur Neuausstellung markiert.</small>
+</details></section>
 <section><h2>Veranstaltung anlegen</h2>
-<form id="eventForm"><label>Veranstaltung<input name="title" placeholder="Bewerbungstraining" required></label>
+<form id="eventForm"><label>Veranstaltung<input name="title" placeholder="Bewerbungstraining" maxlength="255" style="width:min(90vw,640px)" required></label>
 <label>Abschlussdatum<input name="endDate" type="date" required></label>
 <label>Münzwert<input name="coins" type="number" min="0.5" step="0.5" value="2" required></label>
 <label>Veranstaltungsart<select name="kind" id="eventKind"><option value="WAHLPFLICHT">Wahlpflicht</option><option value="PFLICHT">Pflicht</option><option value="WAHL">Wahlveranstaltung</option><option value="WORKSHOP">Netzwerkpartner-Workshop</option></select></label>
@@ -48,7 +60,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <details style="margin-top:14px"><summary>Bestehende Veranstaltung bearbeiten oder löschen</summary>
 <form id="eventEditForm" onsubmit="return false">
 <label>Veranstaltung<select id="eventEditSelect"></select></label>
-<label>Name korrigieren<input id="eventEditTitle" maxlength="255" required></label>
+<label>Name korrigieren<input id="eventEditTitle" maxlength="255" style="width:min(90vw,640px)" required></label>
 <label>Abschlussdatum<input id="eventEditDate" type="date" required></label>
 <label>Münzwert<input id="eventEditCoins" type="number" min="0.5" step="0.5" required></label>
 <button type="button" id="eventEditSave">Änderung speichern</button>
@@ -78,7 +90,23 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <button type="button" id="internshipBlockReload">Block öffnen</button>
 <button type="button" id="internshipBlockExport">CSV-Liste (Name, Klasse, Betrieb)</button>
 </form>
-<p>Praktikumsbetrieb aus dem <strong>Betriebskatalog</strong> auswählen. Neue Betriebe können unter <a href="/import.html">CSV-/Excel-Import → Praktikumsbetriebe</a> importiert werden.</p>
+<p>Praktikumsbetrieb aus dem <strong>Betriebskatalog</strong> auswählen. Neue Betriebe können unter <a href="/import.html">CSV-/Excel-Import → Praktikumsbetriebe</a> importiert oder hier direkt angelegt werden.</p>
+<details><summary>Praktikumsbetrieb direkt anlegen oder korrigieren</summary>
+<form id="companyQuickForm">
+<label>Kürzel<input name="shortName" maxlength="200" placeholder="Optional"></label>
+<label>Vollständiger Betriebsname<input name="name" maxlength="200" style="width:min(85vw,450px)" required></label>
+<label>Sortiernummer<input name="sortOrder" type="number" min="0" placeholder="Optional"></label>
+<button type="submit">Betrieb anlegen</button>
+</form>
+<form id="companyEditForm" onsubmit="return false">
+<label>Vorhandenen Betrieb auswählen<select id="companyEditSelect"></select></label>
+<label>Kürzel berichtigen<input id="companyEditShort" maxlength="200"></label>
+<label>Vollständigen Namen berichtigen<input id="companyEditName" maxlength="200" required></label>
+<button type="button" id="companyEditSave">Korrektur speichern</button>
+</form>
+<p id="companyQuickNotice" role="status"></p>
+<small>Umlaute und ß sind erlaubt. Historische Praktikumsbuchungen bleiben bei einer Änderung unverändert.</small>
+</details>
 <details><summary>Praktikumsblock umbenennen oder löschen</summary>
 <form id="internshipBlockEditForm" onsubmit="return false">
 <label>Bezeichnung<input id="internshipBlockEditTitle" maxlength="200" required></label>
@@ -167,14 +195,44 @@ $('changePassword').onclick=async()=>{
 async function api(url,opts){opts=opts||{};if(opts.method&&opts.method!=='GET')opts.headers={...(opts.headers||{}),'X-XSRF-TOKEN':csrfToken};const r=await fetch('/api/'+url,opts);if(r.redirected||r.status===401){location.href='/login.html?expired';throw Error('Sitzung abgelaufen')}if(!r.ok){let e='Fehler '+r.status;try{const j=await r.json();e=j.message||e}catch{}throw Error(e)}return r.json()}
 function opt(sel,id,txt){const o=document.createElement('option');o.value=id;o.textContent=txt;sel.append(o)}
 function cell(tr,val){const x=document.createElement('td');x.textContent=val??'';tr.append(x)}
+let bsoStudentList=[];
+function fillStudentEdit(){
+ const s=bsoStudentList.find(x=>String(x.id)===$('studentEditSelect').value);
+ if(!s)return;
+ $('studentEditFirst').value=s.firstName;
+ $('studentEditLast').value=s.lastName;
+ $('studentEditClass').value=s.className;
+}
+$('studentEditSelect').onchange=fillStudentEdit;
+$('studentEditSave').onclick=async()=>{
+ const id=$('studentEditSelect').value;if(!id)return;
+ const data={firstName:$('studentEditFirst').value,lastName:$('studentEditLast').value,className:$('studentEditClass').value};
+ if(!confirm('Name und Klasse ändern? Bereits vergebene Münzen bleiben erhalten.'))return;
+ try{
+  const result=await api('students/'+encodeURIComponent(id),{method:'PATCH',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  await refresh();
+  $('studentEditSelect').value=id;fillStudentEdit();
+  await refreshInternshipBlocks();
+  $('studentEditNotice').textContent=result.message;
+ }catch(e){$('studentEditNotice').textContent=e.message}
+};
 async function refresh(){
  const [students,events]=await Promise.all([api('students'),api('events')]);
  const previousClassFilter=$('internshipBlockClassFilter').value;
+ const priorStudent=$('studentEditSelect').value;
+ bsoStudentList=students;
+ $('studentEditSelect').replaceChildren();
  $('rows').replaceChildren();$('studentSelect').replaceChildren();$('eventSelect').replaceChildren();$('certificateStudent').replaceChildren();$('certificateClass').replaceChildren();$('internshipStudent').replaceChildren();$('internshipBlockClassFilter').replaceChildren();opt($('internshipBlockClassFilter'),'','Klasse auswählen');
  const classes=new Set();
- for(const s of students){const tr=document.createElement('tr');[s.studentId,s.lastName,s.firstName,s.className,s.grade,s.track,s.coins].forEach(v=>cell(tr,v));$('rows').append(tr);opt($('studentSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');opt($('certificateStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+', '+s.track+')');opt($('internshipStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');classes.add(s.className)}
+ for(const s of students){
+  opt($('studentEditSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');
+  const tr=document.createElement('tr');[s.studentId,s.lastName,s.firstName,s.className,s.grade,s.track,s.coins].forEach(v=>cell(tr,v));$('rows').append(tr);opt($('studentSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');opt($('certificateStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+', '+s.track+')');opt($('internshipStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');classes.add(s.className)}
  for(const c of [...classes].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}))){opt($('certificateClass'),c,c);opt($('internshipBlockClassFilter'),c,c);}
  if([...classes].includes(previousClassFilter))$('internshipBlockClassFilter').value=previousClassFilter;
+ if(students.some(s=>String(s.id)===priorStudent))$('studentEditSelect').value=priorStudent;
+ fillStudentEdit();
+ events.sort((a,b)=>a.title.localeCompare(b.title,'de',{sensitivity:'base',numeric:true})||String(b.endDate).localeCompare(String(a.endDate)));
  window.bsoEventList=events;
  const oldEdit=$('eventEditSelect').value;
  $('eventEditSelect').replaceChildren();
@@ -233,7 +291,42 @@ async function refreshInternshipCompanies(){
  single.replaceChildren();opt(single,'','Bitte Betrieb auswählen');
  for(const company of internshipCompanies)opt(single,company.name,company.shortName===company.name?company.name:company.shortName+' – '+company.name);
  if(internshipCompanies.some(company=>company.name===selected))single.value=selected;
+ const edit=$('companyEditSelect'),prior=edit.value;edit.replaceChildren();
+ for(const company of internshipCompanies)opt(edit,company.id,company.shortName+' – '+company.name);
+ if(internshipCompanies.some(c=>String(c.id)===prior))edit.value=prior;
+ fillCompanyEdit();
 }
+function fillCompanyEdit(){
+ const item=internshipCompanies.find(c=>String(c.id)===$('companyEditSelect').value);
+ if(!item)return;
+ $('companyEditShort').value=item.shortName;
+ $('companyEditName').value=item.name;
+}
+$('companyEditSelect').onchange=fillCompanyEdit;
+$('companyQuickForm').onsubmit=async ev=>{
+ ev.preventDefault();
+ const data=Object.fromEntries(new FormData(ev.target).entries());
+ data.sortOrder=data.sortOrder?Number(data.sortOrder):null;
+ try{
+  const r=await api('internship-companies',{method:'POST',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  await refreshInternshipCompanies();await openInternshipBlock();
+  $('companyQuickNotice').textContent=r.message+' – Betrieb steht nun in der Auswahlliste.';
+  ev.target.reset();
+ }catch(e){$('companyQuickNotice').textContent=e.message}
+};
+$('companyEditSave').onclick=async()=>{
+ const item=internshipCompanies.find(c=>String(c.id)===$('companyEditSelect').value);
+ if(!item)return;
+ if(!confirm('Betriebsnamen im Katalog korrigieren? Alte Praktikumsbuchungen behalten ihren bisherigen Wortlaut.'))return;
+ try{
+  const r=await api('internship-companies/'+item.id,{method:'PATCH',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    shortName:$('companyEditShort').value,name:$('companyEditName').value,sortOrder:item.sortOrder})});
+  await refreshInternshipCompanies();await openInternshipBlock();
+  $('companyQuickNotice').textContent=r.message;
+ }catch(e){$('companyQuickNotice').textContent=e.message}
+};
 let internshipBlocks=[];
 let currentInternshipBlock=null;
 async function refreshInternshipBlocks(chooseId){
