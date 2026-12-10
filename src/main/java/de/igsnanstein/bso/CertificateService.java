@@ -70,6 +70,10 @@ public class CertificateService {
             b.total().toPlainString(),levelText(level),asOf,eventRows,practiceRows);
         byte[] pdf=convertOffice(odt,"odt","pdf");String snapshot=toJson(payload);
         db.update("INSERT INTO certificate_versions(certificate_id,version,as_of,level,snapshot,pdf_data,odt_data) VALUES (?,?,?, ?,CAST(? AS JSONB),?,?)",certificateId,last+1,asOf,level.name(),snapshot,pdf,odt);
+        // A newly reviewed version supersedes the pending-review state;
+        // earlier certificate_version rows remain immutable.
+        db.update("UPDATE certificates SET status='AKTUELL',issued_by=?,issued_at=now() WHERE id=?",
+            actor,certificateId);
         db.update("INSERT INTO audit_events(actor,action,object_type,object_id,before_json,after_json) VALUES (?,?,?, ?,CAST('null' AS JSONB),CAST(? AS JSONB))",actor,"CERTIFICATE_ISSUE","certificate",Long.toString(certificateId),snapshot);
         return new Generated(studentPk,level.name(),pdf,odt,last+1);
     }
