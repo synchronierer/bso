@@ -90,7 +90,7 @@ public class XlsxImportController {
                         String id=value(source,columns,"studentId","SchuelerID","Schüler-ID","ID");
                         String first=value(source,columns,"firstName","Vorname");
                         String last=value(source,columns,"lastName","Nachname");
-                        String klass=value(source,columns,"className","Klasse");
+                        String klass=ClassNames.normalize(value(source,columns,"className","Klasse"));
                         int grade=Integer.parseInt(value(source,columns,"grade","Jahrgang"));
                         String track=value(source,columns,"track","Bildungsgang");
                         if (id.isBlank()||first.isBlank()||last.isBlank()||klass.isBlank()||track.isBlank()||grade<7||grade>13)
