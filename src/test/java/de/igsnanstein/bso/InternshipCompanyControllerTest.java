@@ -34,8 +34,8 @@ class InternshipCompanyControllerTest {
 
     @Test void acceptsExcelWindows1252UmlautsAndEszett(){
         when(db.queryForObject(anyString(),eq(Integer.class),any(Object.class))).thenReturn(0);
-        String csv="Betriebekürzel;Betriebename;Sortiernummer\\n"
-            +"Müller;Straße der schönen Bücher;1\\n";
+        String csv="Betriebekürzel;Betriebename;Sortiernummer\n"
+            +"Müller;Straße der schönen Bücher;1\n";
         var file=new MockMultipartFile("file","betriebe.csv","text/csv",
             csv.getBytes(java.nio.charset.Charset.forName("windows-1252")));
         var preview=controller.preview(file);
@@ -48,8 +48,8 @@ class InternshipCompanyControllerTest {
 
     @Test void acceptsUtf8UmlautsWithoutReplacingCharacters(){
         when(db.queryForObject(anyString(),eq(Integer.class),any(Object.class))).thenReturn(0);
-        String csv="Betriebekürzel;Betriebename;Sortiernummer\\n"
-            +"Müller;Straße der schönen Bücher;1\\n";
+        String csv="Betriebekürzel;Betriebename;Sortiernummer\n"
+            +"Müller;Straße der schönen Bücher;1\n";
         var file=new MockMultipartFile("file","betriebe.csv","text/csv",
             csv.getBytes(java.nio.charset.StandardCharsets.UTF_8));
         assertEquals("Straße der schönen Bücher",controller.preview(file).rows().get(0).get("name"));
