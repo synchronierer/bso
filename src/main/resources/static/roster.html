@@ -39,7 +39,7 @@ const $=id=>document.getElementById(id);let csrf='',students=[],standard=0,loade
 async function api(path,opts={}){opts.headers={...(opts.headers||{}),'X-XSRF-TOKEN':csrf};
 const r=await fetch('/api/'+path,opts);if(!r.ok){let m='HTTP '+r.status;try{let j=await r.json();m=j.detail||j.message||m}catch{}throw Error(m)}return r.json()}
 function choose(node,v,label){let o=document.createElement('option');o.value=v;o.textContent=label;node.append(o)}
-async function init(){csrf=(await api('csrf')).token;let [classes,events]=await Promise.all([api('roster/classes'),api('events')]);for(let c of classes)choose($('className'),c,c);eventCatalog=events.sort((a,b)=>a.title.localeCompare(b.title,'de',{sensitivity:'base',numeric:true})||String(b.endDate).localeCompare(String(a.endDate)));filterEvents();}
+async function init(){csrf=(await api('csrf')).token;let [classes,events]=await Promise.all([api('roster/classes'),api('events')]);for(let c of classes)choose($('className'),c,c);eventCatalog=events.filter(e=>e.status==='AKTIV').sort((a,b)=>a.title.localeCompare(b.title,'de',{sensitivity:'base',numeric:true})||String(b.endDate).localeCompare(String(a.endDate)));filterEvents();}
 function filterEvents(){
  const q=$('eventSearch').value.trim().toLocaleLowerCase('de-DE');
  const current=$('eventId').value;
