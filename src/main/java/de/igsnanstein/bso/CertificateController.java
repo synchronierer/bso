@@ -26,7 +26,16 @@ public class CertificateController {
         java.math.BigDecimal coins=db.queryForObject("SELECT COALESCE(SUM(g.coins),0) FROM coin_grants g JOIN events e ON e.id=g.event_id WHERE g.episode_id=(SELECT ep.id FROM enrollment_episodes ep WHERE ep.student_pk=? AND ep.starts_on<=? AND (ep.ends_on IS NULL OR ep.ends_on>=?) ORDER BY ep.starts_on DESC,ep.id DESC LIMIT 1) AND g.excluded=false AND e.end_date<=?",java.math.BigDecimal.class,studentPk,date,date,date);
         java.math.BigDecimal practice=db.queryForObject("SELECT COALESCE(SUM(i.coins),0) FROM internships i WHERE i.episode_id=(SELECT ep.id FROM enrollment_episodes ep WHERE ep.student_pk=? AND ep.starts_on<=? AND (ep.ends_on IS NULL OR ep.ends_on>=?) ORDER BY ep.starts_on DESC,ep.id DESC LIMIT 1) AND i.finalised=true AND i.ends_on<=?",java.math.BigDecimal.class,studentPk,date,date,date);
         coins=coins.add(practice); int grade=((Number)student.get("grade")).intValue(); String track=(String)student.get("track");
-        return Map.of("studentId",student.get("student_id"),"name",student.get("first_name")+" "+student.get("last_name"),"date",date.toString(),"coins",coins,"level",CoinRules.levelFor(coins,grade,track).name(),"nextDistance",String.valueOf(CoinRules.nextThresholdDistance(coins,grade,track)));
+        List<Map<String,Object>> saved=db.queryForList("SELECT status FROM certificates WHERE student_pk=?",studentPk);
+        Map<String,Object> result=new LinkedHashMap<>();
+        result.put("studentId",student.get("student_id"));
+        result.put("name",student.get("first_name")+" "+student.get("last_name"));
+        result.put("date",date.toString());
+        result.put("coins",coins);
+        result.put("level",CoinRules.levelFor(coins,grade,track).name());
+        result.put("nextDistance",String.valueOf(CoinRules.nextThresholdDistance(coins,grade,track)));
+        result.put("certificateState",saved.isEmpty()?"NEU":saved.get(0).get("status"));
+        return result;
     }
     @GetMapping(value="/{studentPk}/pdf",produces="application/pdf")
     public ResponseEntity<byte[]> pdf(@PathVariable long studentPk,@RequestParam(defaultValue="") String asOf,@RequestParam(defaultValue="false") boolean newVersion,Authentication auth){
