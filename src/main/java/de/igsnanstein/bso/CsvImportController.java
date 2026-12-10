@@ -97,7 +97,7 @@ public class CsvImportController {
                     if("students".equals(type)){
                         String id=field(record,"studentId","SchuelerID","SchülerID","Schüler-ID","ID");
                         String first=field(record,"firstName","Vorname"), last=field(record,"lastName","Nachname");
-                        String klass=field(record,"className","Klasse");
+                        String klass=ClassNames.normalize(field(record,"className","Klasse"));
                         String gradeS=field(record,"grade","Jahrgang");
                         String track=field(record,"track","Bildungsgang");
                         int grade=Integer.parseInt(gradeS);
