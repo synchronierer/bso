@@ -30,7 +30,7 @@ public class ClassRosterController {
             SELECT s.id,s.first_name AS "firstName",s.last_name AS "lastName",
             s.student_id AS "studentId",g.coins AS "alreadyGranted"
             FROM students s LEFT JOIN enrollment_episodes ep ON ep.student_pk=s.id AND ep.ends_on IS NULL
-            LEFT JOIN coin_grants g ON g.student_pk=s.id AND g.episode_id=ep.id AND g.event_id=?
+            LEFT JOIN coin_grants g ON g.student_pk=s.id AND g.episode_id=ep.id AND g.event_id=? AND g.revoked_at IS NULL
             WHERE s.class_name=? ORDER BY s.last_name,s.first_name,s.id
             """,eventId,className);
         List<Map<String,Object>> drafts=db.queryForList(
@@ -76,7 +76,7 @@ public class ClassRosterController {
                 || a.coins().remainder(new BigDecimal("0.5")).signum()!=0)
                 throw bad("Ungültige individuelle Münzen");
             int exists=db.queryForObject("""
-                SELECT COUNT(*) FROM coin_grants WHERE student_pk=? AND event_id=?
+                SELECT COUNT(*) FROM coin_grants WHERE student_pk=? AND event_id=? AND revoked_at IS NULL
                 """,Integer.class,a.studentPk(),b.eventId());
             if(exists>0)throw bad("Münzen für mindestens eine Person bereits verbucht; bitte Raster neu laden");
         }
