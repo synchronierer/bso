@@ -25,7 +25,7 @@ public class CoinGrantCorrectionController {
         return db.queryForList("""
             SELECT g.id,g.coins,s.first_name AS "firstName",s.last_name AS "lastName",
               s.class_name AS "className",s.student_id AS "studentId",g.recorded_at AS "recordedAt",
-              g.revoked_at AS "revokedAt",g.revoke_reason AS "revokeReason"
+              g.revoked_at AS "revokedAt",g.revoke_reason AS "revokeReason",g.excluded AS "excluded"
             FROM coin_grants g JOIN students s ON s.id=g.student_pk
             WHERE g.event_id=? AND (?='' OR s.class_name=?)
             ORDER BY s.class_name,s.last_name,s.first_name,g.id
