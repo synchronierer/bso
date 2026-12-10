@@ -27,17 +27,30 @@ public class DemoApi {
 
     @GetMapping("/students")
     public List<Map<String,Object>> students() {
+        // Avoid joining two one-to-many award tables: it would multiply sums.
+        // Count only the current attendance episode and coin block.
         return db.queryForList("""
-          SELECT s.id, s.student_id AS "studentId", s.first_name AS "firstName",
-            s.last_name AS "lastName", s.class_name AS "className", s.grade, s.track,
-            COALESCE(SUM(CASE WHEN (s.grade <= 10 AND EXTRACT(YEAR FROM e.end_date) < 9999)
-               OR s.grade >= 11 THEN g.coins ELSE 0 END),0) AS coins
-          FROM students s
-          LEFT JOIN enrollment_episodes current_episode ON current_episode.student_pk=s.id AND current_episode.ends_on IS NULL
-          LEFT JOIN coin_grants g ON g.student_pk=s.id AND g.episode_id=current_episode.id
-          LEFT JOIN events e ON e.id=g.event_id
-          GROUP BY s.id ORDER BY s.class_name,s.last_name,s.first_name
-          """);
+            SELECT s.id,s.student_id AS "studentId",s.first_name AS "firstName",
+              s.last_name AS "lastName",s.class_name AS "className",s.grade,s.track,
+              COALESCE(eg.coins,0)+COALESCE(ip.coins,0) AS coins
+            FROM students s
+            LEFT JOIN LATERAL (
+                SELECT SUM(g.coins) AS coins
+                FROM coin_grants g JOIN events e ON e.id=g.event_id
+                JOIN enrollment_episodes ep ON ep.id=g.episode_id
+                WHERE ep.student_pk=s.id AND ep.ends_on IS NULL AND g.excluded=false
+                  AND g.revoked_at IS NULL AND e.status<>'ABGEBROCHEN'
+                  AND ((s.grade<=10 AND g.student_grade BETWEEN 7 AND 10)
+                    OR (s.grade>=11 AND g.student_grade BETWEEN 11 AND 13))
+            ) eg ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT SUM(i.coins) AS coins
+                FROM internships i JOIN enrollment_episodes ep ON ep.id=i.episode_id
+                WHERE ep.student_pk=s.id AND ep.ends_on IS NULL AND i.finalised
+                  AND i.coin_block=CASE WHEN s.grade<=10 THEN 'SEK_I' ELSE 'OBERSTUFE' END
+            ) ip ON TRUE
+            WHERE s.active=true ORDER BY s.class_name,s.last_name,s.first_name,s.id
+            """);
     }
 
     @PostMapping("/students")
@@ -47,14 +60,14 @@ public class DemoApi {
             || blank(s.track()) || s.grade()<7 || s.grade()>13) throw bad("Schülerdaten unvollständig oder ungültig");
         try {
             db.update("INSERT INTO students(student_id,first_name,last_name,class_name,grade,track) VALUES (?,?,?,?,?,?)",
-              s.studentId().trim(),s.firstName().trim(),s.lastName().trim(),s.className().trim(),s.grade(),s.track().trim());
+              s.studentId().trim(),s.firstName().trim(),s.lastName().trim(),ClassNames.normalize(s.className()),s.grade(),s.track().trim());
         } catch (DataIntegrityViolationException ex) { throw bad("Schüler-ID bereits vorhanden oder ungültig"); }
         return Map.of("message","Schüler angelegt");
     }
 
     @GetMapping("/events")
     public List<Map<String,Object>> events() {
-        return db.queryForList("SELECT id,title,end_date AS \"endDate\",coins,kind FROM events ORDER BY end_date DESC,id DESC");
+        return db.queryForList("SELECT id,title,end_date AS \"endDate\",coins,kind FROM events ORDER BY lower(title),end_date DESC,id DESC");
     }
 
     @PostMapping("/events")
@@ -105,7 +118,7 @@ public class DemoApi {
             JOIN events old_event ON old_event.id=old_grant.event_id
             JOIN event_equivalences old_eq ON old_eq.event_id=old_event.id
             JOIN event_equivalences new_eq ON new_eq.group_id=old_eq.group_id
-            WHERE old_grant.student_pk=? AND new_eq.event_id=?
+            WHERE old_grant.student_pk=? AND old_grant.revoked_at IS NULL AND old_grant.excluded=false AND new_eq.event_id=?
               AND old_grant.episode_id=(SELECT id FROM enrollment_episodes WHERE student_pk=? AND ends_on IS NULL ORDER BY id DESC LIMIT 1)
               AND EXTRACT(YEAR FROM old_event.end_date)=EXTRACT(YEAR FROM CAST(? AS DATE))
             """, Integer.class, g.studentPk(), g.eventId(), g.studentPk(), end);
