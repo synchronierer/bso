@@ -67,7 +67,7 @@ public class DemoApi {
 
     @GetMapping("/events")
     public List<Map<String,Object>> events() {
-        return db.queryForList("SELECT id,title,end_date AS \"endDate\",coins,kind FROM events ORDER BY lower(title),end_date DESC,id DESC");
+        return db.queryForList("SELECT id,title,end_date AS \"endDate\",coins,kind,status FROM events ORDER BY lower(title),end_date DESC,id DESC");
     }
 
     @PostMapping("/events")
