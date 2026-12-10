@@ -105,6 +105,20 @@ public class InternshipCompanyController {
             """,actor,action,id,detail);
     }
 
+    @DeleteMapping("/{id}")
+    @Transactional
+    public Map<String,Object> delete(@PathVariable long id,Authentication auth){
+        List<Map<String,Object>> existing=db.queryForList(
+            "SELECT name FROM internship_companies WHERE id=? FOR UPDATE",id);
+        if(existing.isEmpty())throw bad("Betrieb nicht gefunden");
+        String name=String.valueOf(existing.get(0).get("name"));
+        // Company is a catalog only: placements and historic internships store
+        // their company text independently and are never deleted or changed.
+        db.update("DELETE FROM internship_companies WHERE id=?",id);
+        audit(auth.getName(),"INTERNSHIP_COMPANY_DELETE",Long.toString(id),name);
+        return Map.of("message","Betrieb aus Auswahlliste entfernt; Praktikumsbuchungen bleiben bestehen");
+    }
+
     @PostMapping("/preview")
     public Preview preview(@RequestPart("file") MultipartFile file) { return parse(file); }
 
