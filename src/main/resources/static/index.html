@@ -509,9 +509,15 @@ async function certificateStatus(){
  $('certificateStatus').textContent='Prüfung läuft …';
  try{
   const r=await api('certificates/'+encodeURIComponent(id)+'?asOf='+encodeURIComponent($('certificateDate').value));
-  $('certificateStatus').textContent=r.name+' · '+r.coins+' Münzen · '+(certLevel[r.level]||r.level)+(r.level==='NONE'?' · Es fehlen '+r.nextDistance+' Münzen bis zur nächsten Stufe.':'');
+  const requiresReview=!!r.certificateState&&
+    !['AKTUELL','NEU'].includes(r.certificateState);
+  $('certificateStatus').textContent=r.name+' · '+r.coins+' Münzen · '+(certLevel[r.level]||r.level)
+   +(r.level==='NONE'?' · Es fehlen '+r.nextDistance+' Münzen bis zur nächsten Stufe.':'')
+   +(requiresReview?' · Bestehendes Zertifikat nach Korrektur neu prüfen und eine neue Version erstellen.':'');
   const available=certEligible(r.level);
-  $('certificatePdf').disabled=!available;$('certificateDocx').disabled=!available;$('certificateNewVersion').disabled=!available;
+  $('certificatePdf').disabled=!available||requiresReview;
+  $('certificateDocx').disabled=!available||requiresReview;
+  $('certificateNewVersion').disabled=!available;
  }catch(e){$('certificateStatus').textContent='Statusprüfung fehlgeschlagen: '+e.message}
 }
 function certificateDownload(ext){
