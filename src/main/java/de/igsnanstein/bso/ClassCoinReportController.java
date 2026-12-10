@@ -70,23 +70,37 @@ public class ClassCoinReportController {
                 }
                 List<String> lines=wrap(details.isEmpty()?"Keine verbuchten Münzen":String.join("; ",details),
                     font,8.5f,465);
-                float height=Math.max(26,12*lines.size()+8);
-                if(y-height<40){
-                    stream.close();
-                    page=new PDPage(new PDRectangle(PDRectangle.A4.getHeight(),PDRectangle.A4.getWidth()));
-                    pdf.addPage(page);
-                    stream=new PDPageContentStream(pdf,page);
-                    y=header(stream,font,className,students.size());
-                }
                 String name=student.get("last_name")+", "+student.get("first_name");
-                write(stream,font,10,35,y-13,String.valueOf(name));
-                write(stream,font,9,211,y-13,String.valueOf(student.get("class_name")));
-                for(int line=0;line<lines.size();line++)
-                    write(stream,font,8.5f,269,y-12-12*line,lines.get(line));
-                write(stream,font,10,754,y-13,format(total));
-                stream.setStrokingColor(210,215,220);
-                stream.moveTo(35,y-height+1);stream.lineTo(806,y-height+1);stream.stroke();
-                y-=height;
+                int offset=0;
+                while(offset<lines.size()){
+                    int canFit=(int)((y-52)/12);
+                    if(canFit<1){
+                        stream.close();
+                        page=new PDPage(new PDRectangle(PDRectangle.A4.getHeight(),PDRectangle.A4.getWidth()));
+                        pdf.addPage(page);
+                        stream=new PDPageContentStream(pdf,page);
+                        y=header(stream,font,className,students.size());
+                        continue;
+                    }
+                    int count=Math.min(Math.min(canFit,35),lines.size()-offset);
+                    float height=Math.max(26,12*count+8);
+                    if(y-height<40){
+                        stream.close();
+                        page=new PDPage(new PDRectangle(PDRectangle.A4.getHeight(),PDRectangle.A4.getWidth()));
+                        pdf.addPage(page);
+                        stream=new PDPageContentStream(pdf,page);
+                        y=header(stream,font,className,students.size());
+                        continue;
+                    }
+                    write(stream,font,10,35,y-13,String.valueOf(name)+(offset==0?"":" (Forts.)"));
+                    write(stream,font,9,211,y-13,String.valueOf(student.get("class_name")));
+                    for(int line=0;line<count;line++)
+                        write(stream,font,8.5f,269,y-12-12*line,lines.get(offset+line));
+                    if(offset==0)write(stream,font,10,754,y-13,format(total));
+                    stream.setStrokingColor(210,215,220);
+                    stream.moveTo(35,y-height+1);stream.lineTo(806,y-height+1);stream.stroke();
+                    y-=height;offset+=count;
+                }
             }
             stream.close();pdf.save(out);
             String filename="BSO-Klassenuebersicht-"+className.replaceAll("[^a-zA-Z0-9_-]","_")+".pdf";
