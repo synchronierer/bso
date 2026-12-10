@@ -103,6 +103,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <label>Kürzel berichtigen<input id="companyEditShort" maxlength="200"></label>
 <label>Vollständigen Namen berichtigen<input id="companyEditName" maxlength="200" required></label>
 <button type="button" id="companyEditSave">Korrektur speichern</button>
+<button type="button" id="companyEditDelete">Doppelten Betrieb entfernen</button>
 </form>
 <p id="companyQuickNotice" role="status"></p>
 <small>Umlaute und ß sind erlaubt. Historische Praktikumsbuchungen bleiben bei einer Änderung unverändert.</small>
@@ -313,6 +314,16 @@ $('companyQuickForm').onsubmit=async ev=>{
   await refreshInternshipCompanies();await openInternshipBlock();
   $('companyQuickNotice').textContent=r.message+' – Betrieb steht nun in der Auswahlliste.';
   ev.target.reset();
+ }catch(e){$('companyQuickNotice').textContent=e.message}
+};
+$('companyEditDelete').onclick=async()=>{
+ const item=internshipCompanies.find(c=>String(c.id)===$('companyEditSelect').value);
+ if(!item)return;
+ if(!confirm('Betrieb „'+item.name+'“ aus dem Katalog entfernen? Bereits gespeicherte Praktika bleiben unverändert.'))return;
+ try{
+  const result=await api('internship-companies/'+item.id,{method:'DELETE'});
+  await refreshInternshipCompanies();await openInternshipBlock();
+  $('companyQuickNotice').textContent=result.message;
  }catch(e){$('companyQuickNotice').textContent=e.message}
 };
 $('companyEditSave').onclick=async()=>{
