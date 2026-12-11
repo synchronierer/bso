@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BSO – IGS Am Nanstein | Demoversion</title>
+<title>BSO – IGS Am Nanstein | Demoversion</title><script src="/live-mode.js" defer></script>
 <style>
 :root{font-family:system-ui,Arial,sans-serif;color:#162338;background:#f4f6fa}
 body{max-width:1100px;margin:35px auto;padding:0 18px}h1{margin:0 0 4px}
@@ -14,8 +14,9 @@ table{border-collapse:collapse;width:100%}th,td{padding:9px;border-bottom:1px so
 label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6c7c}
 #notice{padding:10px;min-height:20px}
 </style></head><body>
-<header><h1>BSO-Münzverwaltung</h1><p>Integrierte Gesamtschule Am Nanstein · Technische Demoversion</p></header>
-<div class="warning"><strong>RC1-Testbetrieb:</strong> Die fachliche, technische und datenschutzrechtliche Freigabe für Echtdaten steht noch aus. <strong>Ausschließlich fiktive Schülerdaten verwenden!</strong> Nicht für den Echtbetrieb freigeben.</div>
+<header><h1>BSO-Münzverwaltung</h1><p>Integrierte Gesamtschule Am Nanstein · <span data-mode-label data-live-text="BSO-Betrieb">Technische Demoversion</span></p></header>
+<div class="warning" data-demo-only><strong>RC1-Testbetrieb:</strong> Die fachliche, technische und datenschutzrechtliche Freigabe für Echtdaten steht noch aus. <strong>Ausschließlich fiktive Schülerdaten verwenden!</strong> Nicht für den Echtbetrieb freigeben.</div>
+<div class="warning" data-live-only hidden><strong>Schulbetrieb:</strong> Vertrauliche Schülerdaten nur für dienstlich berechtigte Personen. Buchungen vor dem endgültigen Speichern kontrollieren und Fehler nachvollziehbar stornieren.</div>
 <nav style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
 <span id="signedIn"></span><a href="/import.html">CSV/XLSX-Import</a><a href="/roster.html">Klassenraster</a><a href="#certificates">Zertifikate</a><a id="adminLink" href="/admin.html" style="display:none">Benutzerverwaltung</a>
 <button id="changePassword" type="button">Passwort ändern</button>
@@ -29,7 +30,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <p><small>Die folgenden Formulare sind nur für einzelne Nachträge gedacht.</small></p></section>
 <section><h2>Einzelne Schülerin / einzelnen Schüler anlegen</h2>
 <form id="studentForm">
-<label>Schüler-ID<input name="studentId" placeholder="DEMO-001" required></label>
+<label>Schüler-ID<input name="studentId" placeholder="Schüler-ID" required></label>
 <label>Vorname<input name="firstName" required></label>
 <label>Nachname<input name="lastName" required></label>
 <label>Klasse<input name="className" placeholder="9a" required></label>
@@ -164,7 +165,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <button id="certificateZip" type="button">Klassen-ZIP herunterladen</button></form>
 <p id="certificateClassStatus" role="status"></p>
 </section>
-<section><h2>Klassenübersicht</h2><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Nachname</th><th>Vorname</th><th>Klasse</th><th>Jahrgang</th><th>Bildungsgang</th><th>Münzen*</th></tr></thead><tbody id="rows"></tbody></table></div><small>* Demonstrationssumme, Für verbindliche Salden und Zertifikatsstufen bitte die Zertifikatsprüfung verwenden.</small></section>
+<section><h2>Klassenübersicht</h2><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Nachname</th><th>Vorname</th><th>Klasse</th><th>Jahrgang</th><th>Bildungsgang</th><th>Münzen*</th></tr></thead><tbody id="rows"></tbody></table></div><small>* Übersichtssumme. Für die Zertifikatsstufen bitte die Zertifikatsprüfung verwenden.</small></section>
 <script>
 const $=id=>document.getElementById(id);
 let csrfToken='';let lastActivity=Date.now();
