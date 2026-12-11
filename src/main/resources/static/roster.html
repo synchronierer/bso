@@ -1,12 +1,13 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>BSO – Klassenraster</title><style>
+<title>BSO – Klassenraster</title><script src="/live-mode.js" defer></script><style>
 body{font:16px system-ui,Arial,sans-serif;background:#f4f7fb;color:#193047;max-width:1000px;margin:30px auto;padding:15px}
 section{background:white;padding:22px;border-radius:12px;margin:20px 0}button,select,input{font:inherit;padding:8px}
 button{background:#173756;color:white;border:0;border-radius:8px;cursor:pointer;margin:8px 8px 8px 0}
 button:disabled{opacity:.45}table{border-collapse:collapse;width:100%}td,th{padding:9px;border-bottom:1px solid #e0e6ee;text-align:left}
 input[type=number]{width:80px}.note{background:#fff3da;padding:12px;border-radius:8px}</style></head>
 <body><h1>Münzen klassenweise vergeben</h1><p><a href="/">Zur Übersicht</a></p>
-<p class="note"><strong>Demo:</strong> nur fiktive Daten; die vollständigen Prüfregeln für wiederholte Veranstaltungen, Praktika und Klassenwiederholungen fehlen noch.</p>
+<p class="note" data-demo-only><strong>Demo:</strong> nur fiktive Daten; die vollständigen Prüfregeln für wiederholte Veranstaltungen, Praktika und Klassenwiederholungen fehlen noch.</p>
+<p class="note" data-live-only hidden><strong>Achtung:</strong> Münzbuchungen werden endgültig gespeichert. Bitte tatsächliche Teilnahmen kontrollieren. Fehlbuchungen nur mit Begründung stornieren.</p>
 <section><h2>1. Klasse und Veranstaltung auswählen</h2>
 <label>Klasse <select id="className"></select></label>
 <label>Veranstaltung suchen <input id="eventSearch" type="search" placeholder="Teil des Veranstaltungsnamens oder Datum eingeben"></label>
