@@ -11,11 +11,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.security.core.Authentication;
+import org.springframework.beans.factory.annotation.Value;
 
 @RestController
 @RequestMapping("/api")
 public class DemoApi {
     private final JdbcTemplate db;
+    @Value("${bso.live-mode:false}")
+    private boolean liveMode;
     DemoApi(JdbcTemplate db) { this.db = db; }
 
     public record Student(String studentId, String firstName, String lastName, String className, int grade, String track) {}
@@ -23,7 +26,11 @@ public class DemoApi {
     public record Grant(long studentPk, long eventId, BigDecimal coins) {}
 
     @GetMapping("/health")
-    public Map<String,String> health() { return Map.of("status","ok", "mode","DEMO – NICHT PRODUKTIV"); }
+    public Map<String,Object> health() {
+        return Map.of("status","ok",
+            "mode",liveMode?"PRODUKTIV":"DEMO – NICHT PRODUKTIV",
+            "live",liveMode);
+    }
 
     @GetMapping("/students")
     public List<Map<String,Object>> students() {
