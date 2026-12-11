@@ -97,7 +97,7 @@ public class ClassCoinReportController {
                     for(int line=0;line<count;line++)
                         write(stream,font,8.5f,269,y-12-12*line,lines.get(offset+line));
                     if(offset==0)write(stream,font,10,754,y-13,format(total));
-                    stream.setStrokingColor(210,215,220);
+                    stream.setStrokingColor(210f/255f,215f/255f,220f/255f);
                     stream.moveTo(35,y-height+1);stream.lineTo(806,y-height+1);stream.stroke();
                     y-=height;offset+=count;
                 }
@@ -122,7 +122,7 @@ public class ClassCoinReportController {
         write(stream,font,9,211,525,"Klasse");
         write(stream,font,9,269,525,"Veranstaltungen / Praktika (Münzen)");
         write(stream,font,9,754,525,"Gesamt");
-        stream.setStrokingColor(75,96,120);
+        stream.setStrokingColor(75f/255f,96f/255f,120f/255f);
         stream.moveTo(35,519);stream.lineTo(806,519);stream.stroke();
         return 513;
     }
