@@ -24,6 +24,7 @@ services:
       SPRING_DATASOURCE_USERNAME: bso
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Bitte DB_PASSWORD in .env setzen}
       BSO_ADMIN_PASSWORD: ${ADMIN_INITIAL_PASSWORD:?Bitte ADMIN_INITIAL_PASSWORD in .env setzen}
+      BSO_LIVE_MODE: ${BSO_LIVE_MODE:-false}
       BSO_CERTIFICATE_TEMPLATE: /run/bso-private/BSO_Originalbriefkopf_bereinigt.docx
       BSO_CERTIFICATE_ODT_TEMPLATE: /run/bso-private/BeispielZertifikat1.odt
     volumes:
