@@ -70,13 +70,38 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <button type="button" id="eventEditRestore">Veranstaltung wieder freigeben</button>
 </form>
 <p id="eventEditNotice" role="status"></p>
-<small>Bereits gebuchte Münzen bleiben historisch bestehen. Löschen ist nur ohne Buchungen möglich. Andernfalls lässt sich eine Veranstaltung für neue Münzvergaben ausblenden; vorhandene Buchungen bleiben erhalten.</small>
+<small>Eine Veranstaltung mit Münzbuchungen kann nicht gelöscht werden. <strong>Falsch zugeordnete Münzen kannst du stattdessen weiter unten im Bereich <a href="#coinCorrections">„Falsch vergebene Münzen stornieren“</a> einzeln oder für mehrere Personen stornieren.</strong></small>
 </details></section>
 <section><h2>Einzelne Münzvergabe (optional)</h2>
 <form id="grantForm"><label>Schüler<select name="studentPk" id="studentSelect" required></select></label>
 <label>Veranstaltung<select name="eventId" id="eventSelect" required></select></label>
 <label>Münzen<input type="number" name="coins" value="2" min="0" step="0.5" required></label>
 <button>Endgültig verbuchen</button></form><small>Entwürfe im <a href="/roster.html">Klassenraster</a> speichern.</small></section>
+<section id="coinCorrections" style="border:2px solid #dce8f3">
+<h2>Falsch vergebene Münzen stornieren</h2>
+<p>Wenn Münzen bei der <strong>falschen Veranstaltung</strong> verbucht wurden, kannst du hier gezielt
+die betroffenen Buchungen rückgängig machen. Die Münzen werden vom gültigen Stand abgezogen.
+Die ursprünglichen Buchungen bleiben aus Nachweisgründen im Änderungsprotokoll.</p>
+<p><strong>Nicht „Veranstaltung löschen“ verwenden:</strong> Das würde die Veranstaltung selbst betreffen,
+nicht die falsch ausgewählten Teilnehmenden.</p>
+<label>Veranstaltung suchen <input id="correctionSearch" type="search" placeholder="Name der falsch ausgewählten Veranstaltung"></label>
+<form onsubmit="return false">
+<label>Falsch zugeordnete Veranstaltung <select id="correctionEvent"></select></label>
+<label>Klasse (optional) <select id="correctionClass"><option value="">Alle Klassen</option></select></label>
+<button id="correctionLoad" type="button">Verbuchte Münzen anzeigen</button>
+</form>
+<p id="correctionSearchHint" role="status"></p>
+<div id="correctionResults" hidden>
+<div style="overflow:auto;max-height:420px">
+<table><thead><tr><th>Stornieren</th><th>Name</th><th>Klasse</th><th>Münzen</th><th>Status</th></tr></thead>
+<tbody id="correctionRows"></tbody></table>
+</div>
+<label>Grund der Korrektur (mindestens 8 Zeichen)
+<input id="correctionReason" maxlength="500" style="width:min(90vw,640px)" placeholder="Falsche Veranstaltung bei der Münzvergabe ausgewählt"></label>
+<button id="correctionSubmit" type="button">Nur markierte Münzbuchungen stornieren</button>
+</div>
+<p id="correctionMessage" role="status"></p>
+</section>
 <section id="internships">
 <h2>Praktikumsblöcke – vorher planen, danach Münzen vergeben</h2>
 <p><strong>Schritt 1:</strong> Klassenübergreifenden Block mit gemeinsamem Zeitraum anlegen. <strong>Schritt 2:</strong> Für Schülerinnen und Schüler die Betriebe eintragen und speichern. <strong>Schritt 3:</strong> Erst nach dem Praktikumsende anerkannte Tage prüfen und Münzen endgültig vergeben.</p>
@@ -234,10 +259,12 @@ async function refresh(){
   const tr=document.createElement('tr');[s.studentId,s.lastName,s.firstName,s.className,s.grade,s.track,s.coins].forEach(v=>cell(tr,v));$('rows').append(tr);opt($('studentSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');opt($('certificateStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+', '+s.track+')');opt($('internshipStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');classes.add(s.className)}
  for(const c of [...classes].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}))){opt($('certificateClass'),c,c);opt($('internshipBlockClassFilter'),c,c);}
  if([...classes].includes(previousClassFilter))$('internshipBlockClassFilter').value=previousClassFilter;
+ refreshCorrectionClasses(classes);
  if(students.some(s=>String(s.id)===priorStudent))$('studentEditSelect').value=priorStudent;
  fillStudentEdit();
  events.sort((a,b)=>a.title.localeCompare(b.title,'de',{sensitivity:'base',numeric:true})||String(b.endDate).localeCompare(String(a.endDate)));
  window.bsoEventList=events;
+ filterCorrectionEvents();
  const oldEdit=$('eventEditSelect').value;
  $('eventEditSelect').replaceChildren();
  for(const e of events){
@@ -247,6 +274,63 @@ async function refresh(){
  if(events.some(e=>String(e.id)===oldEdit))$('eventEditSelect').value=oldEdit;
  fillEventEdit();
 }
+function refreshCorrectionClasses(classes){
+ const sel=$('correctionClass'),old=sel.value;
+ sel.replaceChildren();opt(sel,'','Alle Klassen');
+ for(const klass of [...classes].sort((a,b)=>a.localeCompare(b,'de',{numeric:true})))opt(sel,klass,klass);
+ if([...classes].includes(old))sel.value=old;
+}
+function filterCorrectionEvents(){
+ const q=$('correctionSearch').value.trim().toLocaleLowerCase('de-DE');
+ const prior=$('correctionEvent').value;
+ const all=window.bsoEventList||[];
+ const matching=all.filter(e=>(e.title+' '+e.endDate).toLocaleLowerCase('de-DE').includes(q));
+ $('correctionEvent').replaceChildren();opt($('correctionEvent'),'','Veranstaltung auswählen');
+ for(const e of matching)opt($('correctionEvent'),e.id,e.title+' · '+e.endDate+
+  (e.status==='AKTIV'?'':' · '+e.status));
+ if(matching.some(e=>String(e.id)===prior))$('correctionEvent').value=prior;
+ $('correctionSearchHint').textContent=matching.length+' Veranstaltungen gefunden (auch abgeschlossene).';
+}
+$('correctionSearch').oninput=filterCorrectionEvents;
+async function loadCorrectionGrants(){
+ const eventId=$('correctionEvent').value,klass=$('correctionClass').value;
+ if(!eventId){$('correctionMessage').textContent='Bitte zuerst die falsche Veranstaltung auswählen.';return}
+ $('correctionMessage').textContent='Verbuchungen werden geladen …';
+ const grants=await api('coin-grants?eventId='+encodeURIComponent(eventId)+'&className='+encodeURIComponent(klass));
+ $('correctionRows').replaceChildren();
+ for(const grant of grants){
+  const tr=document.createElement('tr'),td=document.createElement('td'),box=document.createElement('input');
+  box.type='checkbox';box.value=grant.id;box.className='correctionCheckbox';
+  box.disabled=!!grant.revokedAt||!!grant.excluded;td.append(box);tr.append(td);
+  for(const field of [grant.lastName+', '+grant.firstName,grant.className,grant.coins]){
+   const cell=document.createElement('td');cell.textContent=field;tr.append(cell);
+  }
+  const status=document.createElement('td');
+  status.textContent=grant.revokedAt?'Bereits storniert':grant.excluded?'Nicht anrechenbar':'Aktive Buchung';
+  tr.append(status);$('correctionRows').append(tr);
+ }
+ $('correctionResults').hidden=false;
+ $('correctionMessage').textContent=grants.length+' Buchungen gefunden. Nur die falschen Buchungen markieren.';
+}
+$('correctionLoad').onclick=()=>loadCorrectionGrants().catch(e=>$('correctionMessage').textContent=e.message);
+$('correctionSubmit').onclick=async()=>{
+ const ids=[...document.querySelectorAll('#correctionRows .correctionCheckbox:checked')].map(e=>Number(e.value));
+ const reason=$('correctionReason').value.trim();
+ if(!ids.length){$('correctionMessage').textContent='Bitte mindestens eine Buchung auswählen.';return}
+ if(reason.length<8){$('correctionMessage').textContent='Bitte einen nachvollziehbaren Grund eingeben.';return}
+ if(!confirm('Genau '+ids.length+' ausgewählte Buchungen stornieren? Die Münzen werden abgezogen.'))return;
+ $('correctionSubmit').disabled=true;
+ try{
+  const result=await api('coin-grants/revoke',{method:'POST',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({grantIds:ids,reason})});
+  await refresh();
+  await loadCorrectionGrants();
+  $('correctionReason').value='';
+  $('correctionMessage').textContent=result.count+' Buchungen erfolgreich storniert ('+
+   result.coins+' Münzen). Eine neue Zertifikatsprüfung ist erforderlich.';
+ }catch(e){$('correctionMessage').textContent='Stornierung fehlgeschlagen: '+e.message}
+ finally{$('correctionSubmit').disabled=false}
+};
 function fillEventEdit(){
  const e=(window.bsoEventList||[]).find(e=>String(e.id)===$('eventEditSelect').value);
  if(!e)return;
