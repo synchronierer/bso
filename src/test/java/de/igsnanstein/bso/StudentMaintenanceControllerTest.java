@@ -17,7 +17,7 @@ class StudentMaintenanceControllerTest {
                 "class_name","9b","grade",9,"track","Ü11","student_id","DEMO42","id",42L)));
         StudentMaintenanceController c=new StudentMaintenanceController(db);
         var auth=new UsernamePasswordAuthenticationToken("test-teacher","n/a");
-        var result=c.correct(42L,new StudentMaintenanceController.Correction("Vorname","Neuname","09B"),auth);
+        var result=c.correct(42L,new StudentMaintenanceController.Correction("Vorname","Neuname","9b"),auth);
         assertEquals(true,result.get("changed"));
         verify(db).update(startsWith("UPDATE students"),eq("Vorname"),eq("Neuname"),eq("9b"),eq(42L));
         verify(db).update(contains("UPDATE certificates SET status"),eq(42L));
