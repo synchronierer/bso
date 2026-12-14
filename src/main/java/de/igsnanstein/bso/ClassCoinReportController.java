@@ -28,7 +28,7 @@ public class ClassCoinReportController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Klasse ungültig");
         List<Map<String,Object>> students=db.queryForList("""
             SELECT id,first_name,last_name,class_name,grade
-            FROM students WHERE active=true AND class_name=?
+            FROM students WHERE active=true AND lower(class_name)=lower(?)
             ORDER BY last_name,first_name,id
             """,className);
         if(students.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Klasse nicht gefunden");
