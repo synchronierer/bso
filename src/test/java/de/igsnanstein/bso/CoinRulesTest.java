@@ -48,4 +48,26 @@ class CoinRulesTest {
         assertEquals(CoinRules.Level.SUCCESS,CoinRules.levelFor(new BigDecimal("118"),10,"U11"));
         assertThrows(IllegalArgumentException.class,()->CoinRules.requireCoinValue(BigDecimal.ZERO,false));
     }
+    @Test void launchYearGradeTenUe11DoesNotDemandPreviousYears100Coins() {
+        var date=java.time.LocalDate.of(2026,12,14);
+        assertEquals(CoinRules.Level.NONE,CoinRules.levelFor(new BigDecimal("10"),10,"Ü11",date));
+        assertEquals(new BigDecimal("8.0"),CoinRules.nextThresholdDistance(
+            new BigDecimal("10"),10,"Ü11",date));
+        assertEquals(CoinRules.Level.SUCCESS,CoinRules.levelFor(new BigDecimal("18"),10,"Ü11",date));
+        assertEquals(CoinRules.Level.SPECIAL_SUCCESS,CoinRules.levelFor(new BigDecimal("25"),10,"Ü11",date));
+        assertEquals(CoinRules.Level.DISTINCTION,CoinRules.levelFor(new BigDecimal("32"),10,"Ü11",date));
+        assertEquals(CoinRules.Level.NONE,CoinRules.levelFor(new BigDecimal("18"),10,"Ü11",
+            java.time.LocalDate.of(2027,9,1)));
+        assertEquals(new BigDecimal("100.0"),CoinRules.nextThresholdDistance(
+            new BigDecimal("18"),10,"Ü11",java.time.LocalDate.of(2027,9,1)));
+    }
+
+    @Test void launchExceptionDoesNotAlterOtherPublishedThresholds() {
+        var date=java.time.LocalDate.of(2026,12,14);
+        assertEquals(CoinRules.Level.SUCCESS,CoinRules.levelFor(new BigDecimal("18"),10,"S1",date));
+        assertEquals(CoinRules.Level.SUCCESS,CoinRules.levelFor(new BigDecimal("18"),10,"BR",date));
+        assertEquals(CoinRules.Level.NONE,CoinRules.levelFor(new BigDecimal("18"),9,"KA",date));
+        assertEquals(CoinRules.Level.NONE,CoinRules.levelFor(new BigDecimal("18"),11,"ohne",date));
+    }
+
 }
