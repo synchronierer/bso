@@ -190,6 +190,18 @@ nicht die falsch ausgewählten Teilnehmenden.</p>
 <button id="certificateZip" type="button">Klassen-ZIP herunterladen</button></form>
 <p id="certificateClassStatus" role="status"></p>
 </section>
+<section id="coinReport" style="border:2px solid #dce8f3">
+<h2>Münzliste einer Klasse herunterladen</h2>
+<p>Diese Übersicht enthält <strong>alle Schülerinnen und Schüler einer Klasse</strong>, auch wenn sie
+noch kein Zertifikat erreicht haben – mit aktuellem Münzstand und einer Einzelaufstellung
+aller angerechneten Veranstaltungen und Praktika. Falsch vergebene und stornierte Münzen zählen nicht.</p>
+<form onsubmit="return false">
+<label>Klasse <select id="coinReportClass"></select></label>
+<button id="coinReportPdf" type="button">Münzliste mit Einzelaufstellung als PDF herunterladen</button>
+</form>
+<p><small>Dieser PDF-Bericht ist <strong>nicht</strong> das Zertifikats-ZIP. Die Liste enthält vertrauliche Schülerdaten.</small></p>
+<p id="coinReportNotice" role="status"></p>
+</section>
 <section><h2>Klassenübersicht</h2><div style="overflow:auto"><table><thead><tr><th>ID</th><th>Nachname</th><th>Vorname</th><th>Klasse</th><th>Jahrgang</th><th>Bildungsgang</th><th>Münzen*</th></tr></thead><tbody id="rows"></tbody></table></div><small>* Übersichtssumme. Für die Zertifikatsstufen bitte die Zertifikatsprüfung verwenden.</small></section>
 <script>
 const $=id=>document.getElementById(id);
@@ -249,16 +261,18 @@ $('studentEditSave').onclick=async()=>{
 async function refresh(){
  const [students,events]=await Promise.all([api('students'),api('events')]);
  const previousClassFilter=$('internshipBlockClassFilter').value;
+ const previousCoinReportClass=$('coinReportClass').value;
  const priorStudent=$('studentEditSelect').value;
  bsoStudentList=students;
  $('studentEditSelect').replaceChildren();
- $('rows').replaceChildren();$('studentSelect').replaceChildren();$('eventSelect').replaceChildren();$('certificateStudent').replaceChildren();$('certificateClass').replaceChildren();$('internshipStudent').replaceChildren();$('internshipBlockClassFilter').replaceChildren();opt($('internshipBlockClassFilter'),'','Klasse auswählen');
+ $('coinReportClass').replaceChildren();$('rows').replaceChildren();$('studentSelect').replaceChildren();$('eventSelect').replaceChildren();$('certificateStudent').replaceChildren();$('certificateClass').replaceChildren();$('internshipStudent').replaceChildren();$('internshipBlockClassFilter').replaceChildren();opt($('internshipBlockClassFilter'),'','Klasse auswählen');
  const classes=new Set();
  for(const s of students){
   opt($('studentEditSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');
   const tr=document.createElement('tr');[s.studentId,s.lastName,s.firstName,s.className,s.grade,s.track,s.coins].forEach(v=>cell(tr,v));$('rows').append(tr);opt($('studentSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');opt($('certificateStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+', '+s.track+')');opt($('internshipStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');classes.add(s.className)}
- for(const c of [...classes].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}))){opt($('certificateClass'),c,c);opt($('internshipBlockClassFilter'),c,c);}
+ for(const c of [...classes].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}))){opt($('certificateClass'),c,c);opt($('coinReportClass'),c,c);opt($('internshipBlockClassFilter'),c,c);}
  if([...classes].includes(previousClassFilter))$('internshipBlockClassFilter').value=previousClassFilter;
+ if([...classes].includes(previousCoinReportClass))$('coinReportClass').value=previousCoinReportClass;
  refreshCorrectionClasses(classes);
  if(students.some(s=>String(s.id)===priorStudent))$('studentEditSelect').value=priorStudent;
  fillStudentEdit();
@@ -619,6 +633,12 @@ $('certificateNewVersion').onclick=()=>{
  if(!id || $('certificateNewVersion').disabled)return;
  if(!confirm('Neue, archivierte Zertifikatsversion für die ausgewählte Person erstellen? Die bisherige Version bleibt erhalten.'))return;
  location.href='/api/certificates/'+encodeURIComponent(id)+'/pdf?asOf='+encodeURIComponent($('certificateDate').value)+'&newVersion=true';
+};
+$('coinReportPdf').onclick=()=>{
+ const klass=$('coinReportClass').value;
+ if(!klass){$('coinReportNotice').textContent='Bitte eine Klasse auswählen.';return}
+ $('coinReportNotice').textContent='Münzliste wird als PDF heruntergeladen – alle Leistungsstände enthalten.';
+ window.location.href='/api/roster/class/'+encodeURIComponent(klass)+'/report.pdf';
 };
 $('certificateZip').onclick=()=>{
  const c=$('certificateClass').value;
