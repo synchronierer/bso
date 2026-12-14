@@ -23,7 +23,7 @@ public class StudentMaintenanceController {
         if(change==null)throw bad("Änderung fehlt");
         String first=validate(change.firstName(),"Vorname",150);
         String last=validate(change.lastName(),"Nachname",150);
-        String klass=validate(ClassNames.normalize(change.className()),"Klasse",50);
+        String klass=validate(ClassNames.normalizeForCorrection(change.className()),"Klasse",50);
         List<Map<String,Object>> found=db.queryForList("""
             SELECT id,student_id,first_name,last_name,class_name,grade,track
             FROM students WHERE id=? AND active=true FOR UPDATE
