@@ -31,7 +31,7 @@ public class ClassRosterController {
             s.student_id AS "studentId",g.coins AS "alreadyGranted"
             FROM students s LEFT JOIN enrollment_episodes ep ON ep.student_pk=s.id AND ep.ends_on IS NULL
             LEFT JOIN coin_grants g ON g.student_pk=s.id AND g.episode_id=ep.id AND g.event_id=? AND g.revoked_at IS NULL
-            WHERE s.class_name=? ORDER BY s.last_name,s.first_name,s.id
+            WHERE s.active=true AND lower(s.class_name)=lower(?) ORDER BY s.last_name,s.first_name,s.id
             """,eventId,className);
         List<Map<String,Object>> drafts=db.queryForList(
                 "SELECT entries::text AS entries FROM roster_drafts WHERE username=? AND event_id=? AND class_name=?",
@@ -41,7 +41,7 @@ public class ClassRosterController {
     }
     @GetMapping("/classes")
     public List<String> classes(){
-        return db.query("SELECT DISTINCT class_name FROM students ORDER BY class_name",
+        return db.query("SELECT min(class_name) FROM students WHERE active=true GROUP BY lower(class_name) ORDER BY lower(min(class_name))",
                 (rs,n)->rs.getString(1));
     }
     @PostMapping("/draft")
@@ -104,7 +104,7 @@ public class ClassRosterController {
         List<Assignment> chosen=new ArrayList<>();
         for(Assignment a:b.assignments()){
             if(a==null || a.studentPk()<=0 || !ids.add(a.studentPk()))throw bad("Doppelte/ungültige Schüler-ID");
-            Integer count=db.queryForObject("SELECT COUNT(*) FROM students WHERE id=? AND class_name=?",
+            Integer count=db.queryForObject("SELECT COUNT(*) FROM students WHERE id=? AND lower(class_name)=lower(?)",
                     Integer.class,a.studentPk(),b.className());
             if(count==0)throw bad("Schüler gehört nicht zu dieser Klasse");
             if(a.selected())chosen.add(a);
