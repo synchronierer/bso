@@ -49,7 +49,7 @@ public class CertificateController {
     }
     @GetMapping(value="/class/{className}.zip",produces="application/zip")
     public ResponseEntity<byte[]> classZip(@PathVariable String className,@RequestParam(defaultValue="") String asOf,@RequestParam(defaultValue="false") boolean onlyValid,Authentication auth){
-        LocalDate date=date(asOf); List<Map<String,Object>> students=db.queryForList("SELECT id,student_id,last_name,first_name FROM students WHERE class_name=? AND active=true ORDER BY class_name,last_name,first_name,id",className);
+        LocalDate date=date(asOf); List<Map<String,Object>> students=db.queryForList("SELECT id,student_id,last_name,first_name FROM students WHERE lower(class_name)=lower(?) AND active=true ORDER BY class_name,last_name,first_name,id",className);
         List<byte[]> pdfs=new ArrayList<>(); List<String> pdfNames=new ArrayList<>(); ByteArrayOutputStream zipBytes=new ByteArrayOutputStream();
         try(ZipOutputStream zip=new ZipOutputStream(zipBytes)) {
             for(Map<String,Object> student:students) try {
