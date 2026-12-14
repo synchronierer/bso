@@ -32,8 +32,8 @@ public class CertificateController {
         result.put("name",student.get("first_name")+" "+student.get("last_name"));
         result.put("date",date.toString());
         result.put("coins",coins);
-        result.put("level",CoinRules.levelFor(coins,grade,track).name());
-        result.put("nextDistance",String.valueOf(CoinRules.nextThresholdDistance(coins,grade,track)));
+        result.put("level",CoinRules.levelFor(coins,grade,track,date).name());
+        result.put("nextDistance",String.valueOf(CoinRules.nextThresholdDistance(coins,grade,track,date)));
         result.put("certificateState",saved.isEmpty()?"NEU":saved.get(0).get("status"));
         return result;
     }
