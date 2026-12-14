@@ -49,7 +49,7 @@ public class CertificateService {
     @Transactional
     public Generated issue(long studentPk,LocalDate asOf,String actor,boolean newVersion){
         Map<String,Object> student=student(studentPk);int grade=((Number)student.get("grade")).intValue();
-        Breakdown b=breakdown(studentPk,asOf,grade);CoinRules.Level level=CoinRules.levelFor(b.total(),grade,(String)student.get("track"));
+        Breakdown b=breakdown(studentPk,asOf,grade);CoinRules.Level level=CoinRules.levelFor(b.total(),grade,(String)student.get("track"),asOf);
         if(level==CoinRules.Level.NONE||level==CoinRules.Level.REVIEW_REQUIRED)throw new IllegalArgumentException("Für diesen Stichtag besteht kein ausstellbares Zertifikat");
         Map<String,Object> payload=new LinkedHashMap<>();payload.put("studentId",student.get("student_id"));payload.put("name",student.get("first_name")+" "+student.get("last_name"));payload.put("class",student.get("class_name"));payload.put("grade",grade);payload.put("track",student.get("track"));payload.put("asOf",asOf);payload.put("schoolYear",b.schoolYear());payload.put("previous",b.previous());payload.put("annual",b.annual());payload.put("total",b.total());payload.put("level",level.name());
         Map<String,Object> existing=db.query("SELECT id,status FROM certificates WHERE student_pk=?",rs->rs.next()?Map.of("id",rs.getLong(1),"status",rs.getString(2)):null,studentPk);
