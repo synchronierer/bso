@@ -27,7 +27,7 @@ public class CoinGrantCorrectionController {
               s.class_name AS "className",s.student_id AS "studentId",g.recorded_at AS "recordedAt",
               g.revoked_at AS "revokedAt",g.revoke_reason AS "revokeReason",g.excluded AS "excluded"
             FROM coin_grants g JOIN students s ON s.id=g.student_pk
-            WHERE g.event_id=? AND (?='' OR s.class_name=?)
+            WHERE g.event_id=? AND (?='' OR lower(s.class_name)=lower(?))
             ORDER BY s.class_name,s.last_name,s.first_name,g.id
             """,eventId,className,className);
     }
