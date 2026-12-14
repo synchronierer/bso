@@ -42,4 +42,23 @@ class StudentMaintenanceControllerTest {
         verify(db).update(contains("INSERT INTO student_assignments"),eq("9b"),eq("tester"),eq(123L));
         verify(db,never()).update(contains("UPDATE coin_grants"),any(Object[].class));
     }
+    @Test void capitalizationOnlyClassEditIsNotTreatedAsNoChange(){
+        JdbcTemplate db=mock(JdbcTemplate.class);
+        when(db.queryForList(contains("FROM students WHERE id=?"),eq(42L))).thenReturn(
+            List.of(Map.of("first_name","Test","last_name","Pupil",
+                "class_name","9b","grade",9,"track","Ü11","student_id","DEMO42","id",42L)));
+        when(db.queryForList(contains("FROM enrollment_episodes"),eq(42L))).thenReturn(
+            List.of(Map.of("id",123L)));
+        when(db.queryForList(contains("FROM student_assignments"),eq(123L))).thenReturn(
+            List.of(Map.of("id",22L,"effective_from",
+                java.sql.Date.valueOf(java.time.LocalDate.now().minusDays(7)))));
+        var result=new StudentMaintenanceController(db).correct(42L,
+            new StudentMaintenanceController.Correction("Test","Pupil","9B"),
+            new UsernamePasswordAuthenticationToken("tester","n/a"));
+        assertEquals(true,result.get("changed"));
+        verify(db).update(startsWith("UPDATE students"),eq("Test"),eq("Pupil"),eq("9B"),eq(42L));
+        verify(db).update(contains("INSERT INTO student_assignments"),eq("9B"),eq("tester"),eq(123L));
+        verify(db,never()).update(contains("UPDATE coin_grants"),any(Object[].class));
+    }
+
 }
