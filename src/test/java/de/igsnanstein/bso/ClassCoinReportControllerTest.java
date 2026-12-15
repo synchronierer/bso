@@ -21,10 +21,10 @@ class ClassCoinReportControllerTest {
     @Test
     void rendersMultiPagePdfWithUnicodeAndOnlyEffectiveAwards() throws Exception {
         JdbcTemplate db=mock(JdbcTemplate.class);
-        when(db.queryForList(contains("FROM students WHERE active=true"),eq("9b")))
+        when(db.queryForList(contains("FROM students WHERE active=true"),eq("09B")))
             .thenReturn(List.of(Map.of(
                 "id",1L,"first_name","Jürgen","last_name","Müller",
-                "class_name","9b","grade",9)));
+                "class_name","09B","grade",9)));
 
         List<Map<String,Object>> activeGrants=new ArrayList<>();
         for(int i=1;i<=120;i++){
@@ -48,7 +48,7 @@ class ClassCoinReportControllerTest {
                 "company","Müller & Söhne – Übungsbetrieb",
                 "coins",new BigDecimal("10.0"),"kind","PFLICHT")));
 
-        var response=new ClassCoinReportController(db).report("9b");
+        var response=new ClassCoinReportController(db).report("09B");
         assertEquals(HttpStatus.OK,response.getStatusCode());
         assertNotNull(response.getBody());
         byte[] bytes=response.getBody();
@@ -63,6 +63,8 @@ class ClassCoinReportControllerTest {
             assertTrue(pdf.getNumberOfPages()>=2,"Long individual histories must paginate");
             String fullText=new PDFTextStripper().getText(pdf);
             assertTrue(fullText.contains("Jürgen"));
+            assertTrue(fullText.contains("Klasse 09B"));
+            assertTrue(fullText.contains("09B"));
             assertTrue(fullText.contains("Müller"));
             assertTrue(fullText.contains("Übungsbetrieb"));
             assertTrue(fullText.contains("Praktikum"));
