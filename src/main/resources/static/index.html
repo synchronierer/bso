@@ -33,7 +33,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <label>Schüler-ID<input name="studentId" placeholder="Schüler-ID" required></label>
 <label>Vorname<input name="firstName" required></label>
 <label>Nachname<input name="lastName" required></label>
-<label>Klasse<input name="className" placeholder="9a" required></label>
+<label>Klasse (wie in Edoosys)<input name="className" placeholder="09B" required></label>
 <label>Jahrgang<input name="grade" type="number" min="7" max="13" value="9" required></label>
 <label>Bildungsgang<select name="track"><option value="ohne">ohne (keine Prognose)</option><option>KA</option><option>BR</option><option>V10</option><option>S1</option><option>Ü11</option><option>MSS</option></select></label>
 <button>Schüler anlegen</button></form>
@@ -43,7 +43,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <label>Person<select id="studentEditSelect"></select></label>
 <label>Vorname<input id="studentEditFirst" maxlength="150" required></label>
 <label>Nachname<input id="studentEditLast" maxlength="150" required></label>
-<label>Klasse<input id="studentEditClass" maxlength="50" required></label>
+<label>Klasse (wie in Edoosys)<input id="studentEditClass" maxlength="50" placeholder="09B" required></label>
 <button type="button" id="studentEditSave">Änderung speichern</button>
 </form>
 <p id="studentEditNotice" role="status"></p>
