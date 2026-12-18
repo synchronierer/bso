@@ -120,7 +120,7 @@ verschiedenen Tagen mehrfach genutzt werden; am selben Tag ist keine Doppelbuchu
 <p id="consultationNotice" role="status"></p>
 <h3>Bereits erfasste Beratungen</h3>
 <p><small>Liste für die oben ausgewählte Person. Falsche Einträge werden mit Begründung
-storniert, nicht gelöscht. Stornierte Münzen zählen nicht mehr zum Münzstand.</small></p>
+storniert, nicht gelöscht. Stornierte Münzen zählen nicht mehr zum Münzstand. Bitte keine persönlichen Gesprächsinhalte oder Beratungsnotizen eingeben.</small></p>
 <div style="overflow:auto"><table><thead>
 <tr><th>Datum</th><th>Beratung</th><th>Münzen</th><th>Status</th><th>Korrektur</th></tr>
 </thead><tbody id="consultationRows"></tbody></table></div>
@@ -337,6 +337,7 @@ $('consultationForm').addEventListener('submit',async event=>{
  finally{$('consultationSubmit').disabled=false}
 });
 $('consultationDate').value=new Date().toLocaleDateString('sv-SE');
+$('consultationDate').max=$('consultationDate').value;
 $('studentEditSelect').onchange=fillStudentEdit;
 $('studentEditSave').onclick=async()=>{
  const id=$('studentEditSelect').value;if(!id)return;
