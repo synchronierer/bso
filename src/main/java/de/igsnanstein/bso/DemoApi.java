@@ -39,7 +39,7 @@ public class DemoApi {
         return db.queryForList("""
             SELECT s.id,s.student_id AS "studentId",s.first_name AS "firstName",
               s.last_name AS "lastName",s.class_name AS "className",s.grade,s.track,
-              COALESCE(eg.coins,0)+COALESCE(ip.coins,0) AS coins
+              COALESCE(eg.coins,0)+COALESCE(ip.coins,0)+COALESCE(co.coins,0) AS coins
             FROM students s
             LEFT JOIN LATERAL (
                 SELECT SUM(g.coins) AS coins
@@ -56,6 +56,13 @@ public class DemoApi {
                 WHERE ep.student_pk=s.id AND ep.ends_on IS NULL AND i.finalised
                   AND i.coin_block=CASE WHEN s.grade<=10 THEN 'SEK_I' ELSE 'OBERSTUFE' END
             ) ip ON TRUE
+            LEFT JOIN LATERAL (
+                SELECT SUM(c.coins) AS coins
+                FROM consultations c JOIN enrollment_episodes ep ON ep.id=c.episode_id
+                WHERE ep.student_pk=s.id AND ep.ends_on IS NULL
+                  AND c.revoked_at IS NULL
+                  AND c.coin_block=CASE WHEN s.grade<=10 THEN 'SEK_I' ELSE 'OBERSTUFE' END
+            ) co ON TRUE
             WHERE s.active=true ORDER BY s.class_name,s.last_name,s.first_name,s.id
             """);
     }
