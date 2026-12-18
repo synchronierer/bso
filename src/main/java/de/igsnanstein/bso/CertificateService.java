@@ -63,7 +63,12 @@ public class CertificateService {
             return new Generated(studentPk,(String)old.get("level"),(byte[])old.get("pdf_data"),odt,(Integer)old.get("version"));
         }
         List<List<String>> eventRows=new ArrayList<>();
-        for(EventLine line:b.events())eventRows.add(List.of(line.date(),"Veranstaltung",line.title(),line.coins().toPlainString()));
+        for(EventLine line:b.events()) {
+            boolean counselling=line.title().startsWith("Beratung: ");
+            eventRows.add(List.of(line.date(),counselling?"Beratung":"Veranstaltung",
+                counselling?line.title().substring("Beratung: ".length()):line.title(),
+                line.coins().toPlainString()));
+        }
         List<List<String>> practiceRows=new ArrayList<>();
         for(PracticeLine line:b.practices())practiceRows.add(List.of(line.period(),line.kind().equals("PFLICHT")?"Pflicht":"Zusatz",line.company(),line.coins().toPlainString()));
         byte[] odt=odtRenderer.render(String.valueOf(payload.get("name")),String.valueOf(payload.get("class")),
@@ -84,9 +89,33 @@ public class CertificateService {
         String ep="(SELECT ep.id FROM enrollment_episodes ep WHERE ep.student_pk=? AND ep.starts_on<=? AND (ep.ends_on IS NULL OR ep.ends_on>=?) ORDER BY ep.starts_on DESC,ep.id DESC LIMIT 1)";
         BigDecimal previous=money("SELECT COALESCE(SUM(g.coins),0) FROM coin_grants g JOIN events e ON e.id=g.event_id WHERE g.episode_id="+ep+" AND g.excluded=false AND g.student_grade BETWEEN ? AND ? AND e.end_date<? AND e.status<>'ABGEBROCHEN'",pk,asOf,asOf,blockStart,grade-1,start);
         previous=previous.add(money("SELECT COALESCE(SUM(i.coins),0) FROM internships i WHERE i.episode_id="+ep+" AND i.finalised=true AND i.ends_on<?",pk,asOf,asOf,start));
+        previous=previous.add(money("SELECT COALESCE(SUM(c.coins),0) FROM consultations c WHERE c.episode_id="+ep+
+            " AND c.revoked_at IS NULL AND c.student_grade BETWEEN ? AND ? AND c.occurred_on<?",
+            pk,asOf,asOf,blockStart,grade-1,start));
         BigDecimal annual=money("SELECT COALESCE(SUM(g.coins),0) FROM coin_grants g JOIN events e ON e.id=g.event_id WHERE g.episode_id="+ep+" AND g.excluded=false AND e.end_date>=? AND e.end_date<=? AND e.status<>'ABGEBROCHEN'",pk,asOf,asOf,start,asOf);
         annual=annual.add(money("SELECT COALESCE(SUM(i.coins),0) FROM internships i WHERE i.episode_id="+ep+" AND i.finalised=true AND i.ends_on>=? AND i.ends_on<=?",pk,asOf,asOf,start,asOf));
+        annual=annual.add(money("SELECT COALESCE(SUM(c.coins),0) FROM consultations c WHERE c.episode_id="+ep+
+            " AND c.revoked_at IS NULL AND c.coin_block=? AND c.occurred_on>=? AND c.occurred_on<=?",
+            pk,asOf,asOf,grade<=10?"SEK_I":"OBERSTUFE",start,asOf));
         List<EventLine> events=db.query("SELECT e.end_date,e.title,g.coins FROM coin_grants g JOIN events e ON e.id=g.event_id WHERE g.episode_id="+ep+" AND g.excluded=false AND e.end_date>=? AND e.end_date<=? AND e.status<>'ABGEBROCHEN' ORDER BY e.end_date,e.title",rs->{List<EventLine> r=new ArrayList<>();while(rs.next())r.add(new EventLine(formatDate(rs.getDate(1).toLocalDate()),rs.getString(2),rs.getBigDecimal(3)));return r;},pk,asOf,asOf,start,asOf);
+        events.addAll(db.query("""
+            SELECT c.occurred_on,
+                CASE c.counseling_type
+                  WHEN 'SCHOOL_OFFICE' THEN 'Berufsberatung Schulsprechstunde'
+                  WHEN 'AGENCY' THEN 'Berufsberatung in der Agentur'
+                  ELSE 'Beratung Jobfux' END,
+                c.coins
+            FROM consultations c WHERE c.episode_id="""+ep+"""
+            AND c.revoked_at IS NULL AND c.coin_block=?
+            AND c.occurred_on>=? AND c.occurred_on<=?
+            ORDER BY c.occurred_on,c.id
+            """,rs->{
+                List<EventLine> r=new ArrayList<>();
+                while(rs.next())
+                    r.add(new EventLine(formatDate(rs.getDate(1).toLocalDate()),
+                        "Beratung: "+rs.getString(2),rs.getBigDecimal(3)));
+                return r;
+            },pk,asOf,asOf,grade<=10?"SEK_I":"OBERSTUFE",start,asOf));
         List<PracticeLine> practices=db.query("SELECT kind,company,starts_on,ends_on,recognized_days,coins FROM internships WHERE episode_id="+ep+" AND finalised=true AND ends_on>=? AND ends_on<=? ORDER BY starts_on",rs->{List<PracticeLine> r=new ArrayList<>();while(rs.next())r.add(new PracticeLine(rs.getString(1),rs.getString(2),formatDate(rs.getDate(3).toLocalDate())+" – "+formatDate(rs.getDate(4).toLocalDate()),rs.getInt(5),rs.getBigDecimal(6)));return r;},pk,asOf,asOf,start,asOf);
         return new Breakdown((String)year.get("name"),previous,annual,previous.add(annual),events,practices);
     }
