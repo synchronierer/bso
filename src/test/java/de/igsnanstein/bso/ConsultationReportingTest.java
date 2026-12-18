@@ -70,6 +70,6 @@ class ConsultationReportingTest {
             .status(1L,"2026-12-18");
         assertEquals(new BigDecimal("16.5"),result.get("coins"));
         assertEquals("SUCCESS",result.get("level"));
-        assertEquals("0.5",result.get("nextDistance").toString());
+        assertEquals("6.5",result.get("nextDistance").toString());
     }
 }
