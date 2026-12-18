@@ -68,6 +68,23 @@ public class ClassCoinReportController {
                     total=total.add(coins);
                     details.add("Praktikum "+row.get("company")+" ("+format(coins)+")");
                 }
+                for(Map<String,Object> row:db.queryForList("""
+                    SELECT c.occurred_on,c.coins,
+                      CASE c.counseling_type
+                        WHEN 'SCHOOL_OFFICE' THEN 'Berufsberatung Schulsprechstunde'
+                        WHEN 'AGENCY' THEN 'Berufsberatung in der Agentur'
+                        ELSE 'Beratung Jobfux' END AS "label"
+                    FROM consultations c JOIN enrollment_episodes ep ON ep.id=c.episode_id
+                    WHERE ep.student_pk=? AND ep.ends_on IS NULL AND c.revoked_at IS NULL
+                      AND c.coin_block=?
+                    ORDER BY c.occurred_on,c.id
+                    """,id,grade<=10?"SEK_I":"OBERSTUFE")){
+                    BigDecimal coins=(BigDecimal)row.get("coins");
+                    total=total.add(coins);
+                    java.sql.Date date=(java.sql.Date)row.get("occurred_on");
+                    details.add("Beratung "+date.toLocalDate().format(GERMAN)+
+                        ": "+row.get("label")+" ("+format(coins)+")");
+                }
                 List<String> lines=wrap(details.isEmpty()?"Keine verbuchten Münzen":String.join("; ",details),
                     font,8.5f,465);
                 String name=student.get("last_name")+", "+student.get("first_name");
@@ -117,10 +134,10 @@ public class ClassCoinReportController {
     private float header(PDPageContentStream stream,PDType0Font font,String klass,int count)throws java.io.IOException {
         write(stream,font,15,35,565,"BSO-Münzstand – Klasse "+klass);
         write(stream,font,9,35,546,"Stand "+LocalDate.now().format(GERMAN)+
-            " · "+count+" Schülerinnen und Schüler · Veranstaltungsmünzen und abgeschlossene Praktika");
+            " · "+count+" Schülerinnen und Schüler · Veranstaltungen, Praktika und Beratungen");
         write(stream,font,9,35,525,"Name");
         write(stream,font,9,211,525,"Klasse");
-        write(stream,font,9,269,525,"Veranstaltungen / Praktika (Münzen)");
+        write(stream,font,9,269,525,"Veranstaltungen / Praktika / Beratungen");
         write(stream,font,9,754,525,"Gesamt");
         stream.setStrokingColor(75f/255f,96f/255f,120f/255f);
         stream.moveTo(35,519);stream.lineTo(806,519);stream.stroke();
