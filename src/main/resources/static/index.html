@@ -18,7 +18,7 @@ label{display:flex;flex-direction:column;gap:4px;font-size:13px}small{color:#5d6
 <div class="warning" data-demo-only><strong>RC1-Testbetrieb:</strong> Die fachliche, technische und datenschutzrechtliche Freigabe für Echtdaten steht noch aus. <strong>Ausschließlich fiktive Schülerdaten verwenden!</strong> Nicht für den Echtbetrieb freigeben.</div>
 <div class="warning" data-live-only hidden><strong>Schulbetrieb:</strong> Vertrauliche Schülerdaten nur für dienstlich berechtigte Personen. Buchungen vor dem endgültigen Speichern kontrollieren und Fehler nachvollziehbar stornieren.</div>
 <nav style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
-<span id="signedIn"></span><a href="/import.html">CSV/XLSX-Import</a><a href="/roster.html">Klassenraster</a><a href="#certificates">Zertifikate</a><a id="adminLink" href="/admin.html" style="display:none">Benutzerverwaltung</a>
+<span id="signedIn"></span><a href="/import.html">CSV/XLSX-Import</a><a href="/roster.html">Klassenraster</a><a href="#consultations">Beratungen</a><a href="#certificates">Zertifikate</a><a id="adminLink" href="/admin.html" style="display:none">Benutzerverwaltung</a>
 <button id="changePassword" type="button">Passwort ändern</button>
 <button id="logout" type="button">Abmelden</button></nav>
 <div id="idleWarning" class="warning" hidden>Du wirst in 2 Minuten wegen Inaktivität abgemeldet. <button id="stay" type="button">Weiterarbeiten</button></div>
@@ -101,6 +101,29 @@ nicht die falsch ausgewählten Teilnehmenden.</p>
 <button id="correctionSubmit" type="button">Nur markierte Münzbuchungen stornieren</button>
 </div>
 <p id="correctionMessage" role="status"></p>
+</section>
+<section id="consultations" style="border:2px solid #dce8f3">
+<h2>Einzelberatungen – mehrfach mit Datum erfassen</h2>
+<p>Hier einzelne Beratungsgespräche dokumentieren. Jede Beratung wird mit dem
+<strong>tatsächlichen Gesprächsdatum</strong> verbucht. Dieselbe Beratungsart kann an
+verschiedenen Tagen mehrfach genutzt werden; am selben Tag ist keine Doppelbuchung möglich.</p>
+<form id="consultationForm">
+<label>Schülerin / Schüler <select name="studentPk" id="consultationStudent" required></select></label>
+<label>Beratungsart <select name="type" id="consultationType" required>
+<option value="SCHOOL_OFFICE">Berufsberatung Schulsprechstunde – 0,5 Münzen</option>
+<option value="AGENCY">Berufsberatung in der Agentur – 1 Münze</option>
+<option value="JOBFUX">Beratung Jobfux – 1 Münze</option>
+</select></label>
+<label>Datum des Einzelgesprächs <input name="occurredOn" id="consultationDate" type="date" required></label>
+<button id="consultationSubmit" type="submit">Beratung endgültig verbuchen</button>
+</form>
+<p id="consultationNotice" role="status"></p>
+<h3>Bereits erfasste Beratungen</h3>
+<p><small>Liste für die oben ausgewählte Person. Falsche Einträge werden mit Begründung
+storniert, nicht gelöscht. Stornierte Münzen zählen nicht mehr zum Münzstand.</small></p>
+<div style="overflow:auto"><table><thead>
+<tr><th>Datum</th><th>Beratung</th><th>Münzen</th><th>Status</th><th>Korrektur</th></tr>
+</thead><tbody id="consultationRows"></tbody></table></div>
 </section>
 <section id="internships">
 <h2>Praktikumsblöcke – vorher planen, danach Münzen vergeben</h2>
@@ -244,6 +267,76 @@ function fillStudentEdit(){
  $('studentEditLast').value=s.lastName;
  $('studentEditClass').value=s.className;
 }
+async function refreshConsultations(){
+ const studentPk=$('consultationStudent').value;
+ $('consultationRows').replaceChildren();
+ if(!studentPk)return;
+ const entries=await api('consultations?studentPk='+encodeURIComponent(studentPk));
+ for(const item of entries){
+  const tr=document.createElement('tr');
+  const occurred=String(item.occurredOn);
+  for(const value of [occurred.split('-').reverse().join('.'),item.label,
+                       item.coins,item.revokedAt?'Storniert':'Aktiv']){
+   const td=document.createElement('td');td.textContent=value;tr.append(td);
+  }
+  const action=document.createElement('td');
+  if(!item.revokedAt){
+   const button=document.createElement('button');button.type='button';
+   button.textContent='Fehlbuchung stornieren';
+   button.onclick=async()=>{
+    const reason=prompt('Grund für die Stornierung (mindestens 8 Zeichen):',
+      'Beratung versehentlich falsch verbucht');
+    if(reason===null)return;
+    if(reason.trim().length<8){$('consultationNotice').textContent='Korrekturgrund zu kurz.';return}
+    if(!confirm('Diese Beratungsbuchung wirklich stornieren?'))return;
+    button.disabled=true;
+    try{
+     await api('consultations/'+encodeURIComponent(item.id)+'/revoke',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({reason:reason.trim()})
+     });
+     await refresh();
+     await refreshConsultations();
+     $('consultationNotice').textContent='Beratung storniert; Münzstand neu berechnet.';
+    }catch(error){$('consultationNotice').textContent=error.message;button.disabled=false}
+   };
+   action.append(button);
+  }else{
+   action.textContent='Mit Begründung storniert';
+  }
+  tr.append(action);$('consultationRows').append(tr);
+ }
+ if(!entries.length){
+  const tr=document.createElement('tr'),td=document.createElement('td');
+  td.colSpan=5;td.textContent='Noch keine Beratungen verbucht.';tr.append(td);
+  $('consultationRows').append(tr);
+ }
+}
+$('consultationStudent').onchange=()=>refreshConsultations().catch(e=>
+ $('consultationNotice').textContent='Liste konnte nicht geladen werden: '+e.message);
+$('consultationForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ const form=Object.fromEntries(new FormData(event.target).entries());
+ const student=bsoStudentList.find(x=>String(x.id)===String(form.studentPk));
+ if(!student){$('consultationNotice').textContent='Bitte eine Person auswählen.';return}
+ const kind=$('consultationType').selectedOptions[0].textContent;
+ if(!confirm(student.firstName+' '+student.lastName+' · '+form.occurredOn+' · '+kind+
+  ' endgültig verbuchen?'))return;
+ $('consultationSubmit').disabled=true;
+ try{
+  const result=await api('consultations',{
+   method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({studentPk:Number(form.studentPk),
+     type:form.type,occurredOn:form.occurredOn})
+  });
+  await refresh();
+  await refreshConsultations();
+  $('consultationNotice').textContent=result.message+': '+result.label+
+   ' ('+result.coins+' Münzen).';
+ }catch(error){$('consultationNotice').textContent='Buchung fehlgeschlagen: '+error.message}
+ finally{$('consultationSubmit').disabled=false}
+});
+$('consultationDate').value=new Date().toLocaleDateString('sv-SE');
 $('studentEditSelect').onchange=fillStudentEdit;
 $('studentEditSave').onclick=async()=>{
  const id=$('studentEditSelect').value;if(!id)return;
@@ -263,18 +356,21 @@ async function refresh(){
  const previousClassFilter=$('internshipBlockClassFilter').value;
  const previousCoinReportClass=$('coinReportClass').value;
  const priorStudent=$('studentEditSelect').value;
+ const priorConsultationStudent=$('consultationStudent').value;
  bsoStudentList=students;
- $('studentEditSelect').replaceChildren();
+ $('consultationStudent').replaceChildren();$('studentEditSelect').replaceChildren();
  $('coinReportClass').replaceChildren();$('rows').replaceChildren();$('studentSelect').replaceChildren();$('eventSelect').replaceChildren();$('certificateStudent').replaceChildren();$('certificateClass').replaceChildren();$('internshipStudent').replaceChildren();$('internshipBlockClassFilter').replaceChildren();opt($('internshipBlockClassFilter'),'','Klasse auswählen');
  const classes=new Set();
  for(const s of students){
-  opt($('studentEditSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');
+  opt($('studentEditSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');opt($('consultationStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');
   const tr=document.createElement('tr');[s.studentId,s.lastName,s.firstName,s.className,s.grade,s.track,s.coins].forEach(v=>cell(tr,v));$('rows').append(tr);opt($('studentSelect'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');opt($('certificateStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+', '+s.track+')');opt($('internshipStudent'),s.id,s.lastName+', '+s.firstName+' ('+s.className+')');classes.add(s.className)}
  for(const c of [...classes].sort((a,b)=>a.localeCompare(b,'de',{numeric:true}))){opt($('certificateClass'),c,c);opt($('coinReportClass'),c,c);opt($('internshipBlockClassFilter'),c,c);}
  if([...classes].includes(previousClassFilter))$('internshipBlockClassFilter').value=previousClassFilter;
  if([...classes].includes(previousCoinReportClass))$('coinReportClass').value=previousCoinReportClass;
  refreshCorrectionClasses(classes);
  if(students.some(s=>String(s.id)===priorStudent))$('studentEditSelect').value=priorStudent;
+ if(students.some(s=>String(s.id)===priorConsultationStudent))
+  $('consultationStudent').value=priorConsultationStudent;
  fillStudentEdit();
  events.sort((a,b)=>a.title.localeCompare(b.title,'de',{sensitivity:'base',numeric:true})||String(b.endDate).localeCompare(String(a.endDate)));
  window.bsoEventList=events;
@@ -287,6 +383,7 @@ async function refresh(){
  }
  if(events.some(e=>String(e.id)===oldEdit))$('eventEditSelect').value=oldEdit;
  fillEventEdit();
+ await refreshConsultations();
 }
 function refreshCorrectionClasses(classes){
  const sel=$('correctionClass'),old=sel.value;
